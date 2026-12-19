@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LENGTHS, historyApi as api, playChime, notify } from "@/lib/shared";
-import SceneImages from "./SceneImages";
-import { layoutCaptions, totalSeconds, toSrt, toFcpxml } from "@/lib/subtitleExport";
+import { layoutCaptions, totalSeconds, toSrt, toFcpxml, DEFAULT_SUB_STYLE } from "@/lib/subtitleExport";
 
 const STYLES = [
   "Girlfriend experience (GFE)", "Femdom / dominant", "Gentle & sensual", "Teasing / denial",
@@ -401,11 +400,16 @@ export default function Home() {
   // ---- AI-timed subtitles (.srt) for DaVinci Resolve, from the tab currently shown ----
   const [captioning, setCaptioning] = useState(false);
   const [subs, setSubs] = useState(null); // { clips, lang } — last generated subtitles, re-downloadable for free
+  const [subStyle, setSubStyle] = useState(DEFAULT_SUB_STYLE);
+  useEffect(() => {
+    try { const v = JSON.parse(localStorage.getItem("joi-sub-style")); if (v) setSubStyle({ ...DEFAULT_SUB_STYLE, ...v }); } catch {}
+  }, []);
+  useEffect(() => { localStorage.setItem("joi-sub-style", JSON.stringify(subStyle)); }, [subStyle]);
   function saveSubs(sub, kind) {
     const suffix = sub.lang === "en" ? "" : `-${sub.lang.split(" ")[0]}`;
     const isXml = kind === "fcpxml";
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([isXml ? toFcpxml(sub.clips, meta?.title || "JOI Subtitles") : "﻿" + toSrt(sub.clips)],
+    a.href = URL.createObjectURL(new Blob([isXml ? toFcpxml(sub.clips, meta?.title || "JOI Subtitles", subStyle) : "﻿" + toSrt(sub.clips)],
       { type: isXml ? "application/xml" : "application/x-subrip" }));
     a.download = `joi-subtitles${suffix}.${kind}`;
     a.click();
@@ -610,8 +614,17 @@ export default function Home() {
               <button className="ghost" onClick={() => saveSubs(subs, "srt")} title="เฉพาะซับหลัก ไม่มีคำสั่งแทร็กบน">⬇ .srt</button>
             </>}
           </div>
-          <SceneImages script={out} disabled={loading || translating}
-            onUsage={(u) => { setLastUsage(u); addSpend(u.cost); }} />
+          <div className="actions sub-style">
+            <span>เส้นขอบซับ:</span>
+            <label title="สีขอบของซับหลัก">พูด <input type="color" value={subStyle.mainStroke}
+              onChange={(e) => setSubStyle((s) => ({ ...s, mainStroke: e.target.value }))} /></label>
+            <label title="สีขอบของคำสั่ง (แทร็กบน)">คำสั่ง <input type="color" value={subStyle.cueStroke}
+              onChange={(e) => setSubStyle((s) => ({ ...s, cueStroke: e.target.value }))} /></label>
+            <label title="ความหนาเส้นขอบ">หนา <input type="number" min="0" max="20" step="1" style={{ width: 56 }} value={subStyle.strokeWidth}
+              onChange={(e) => setSubStyle((s) => ({ ...s, strokeWidth: Math.max(0, Math.min(20, +e.target.value || 0)) }))} /></label>
+            <label title="เฟดเข้า/ออกของทุกข้อความ (วินาที)">เฟด <input type="number" min="0" max="2" step="0.1" style={{ width: 56 }} value={subStyle.fade}
+              onChange={(e) => setSubStyle((s) => ({ ...s, fade: Math.max(0, Math.min(2, +e.target.value || 0)) }))} /> วิ</label>
+          </div>
           {capProg && (
             <div className="progress">
               <div className="progress-head">
