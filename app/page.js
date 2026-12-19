@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LENGTHS, historyApi as api, playChime, notify } from "@/lib/shared";
+import SceneImages from "./SceneImages";
 import { layoutCaptions, totalSeconds, toSrt, toFcpxml } from "@/lib/subtitleExport";
 
 const STYLES = [
@@ -609,6 +610,8 @@ export default function Home() {
               <button className="ghost" onClick={() => saveSubs(subs, "srt")} title="เฉพาะซับหลัก ไม่มีคำสั่งแทร็กบน">⬇ .srt</button>
             </>}
           </div>
+          <SceneImages script={out} disabled={loading || translating}
+            onUsage={(u) => { setLastUsage(u); addSpend(u.cost); }} />
           {capProg && (
             <div className="progress">
               <div className="progress-head">
